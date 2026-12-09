@@ -10,6 +10,7 @@ import {
 import { editorInfoField } from "obsidian";
 import { Card, Rating, Settings } from "../types";
 import { scanCards } from "../parser";
+import { CardScanner, hasRescan } from "./cardScan";
 
 /** Bridge the CM6 extension to the plugin (settings + rating persistence). */
 export interface InlineController {
@@ -148,7 +149,19 @@ export function inlineReviewExtension(controller: InlineController): Extension {
       private revealed = new Set<number>();
       private done = new Set<number>();
 
+      private scanner: CardScanner;
+
       constructor(view: EditorView) {
+        this.scanner = new CardScanner(
+          view,
+          (text) => {
+            const path = view.state.field(editorInfoField, false)?.file?.path;
+            return path ? scanCards(text, path, controller.getSettings()) : [];
+          },
+          () =>
+            (view.state.field(editorInfoField, false)?.file?.path ?? "") +
+            JSON.stringify(controller.getSettings()),
+        );
         this.decorations = this.build(view);
       }
 
@@ -159,10 +172,19 @@ export function inlineReviewExtension(controller: InlineController): Extension {
         if (u.docChanged) {
           this.revealed.clear();
           this.done.clear();
+          if (isInlineActive(u.view)) {
+            // Keep existing marks in place while typing; rescan once it pauses.
+            this.decorations = this.decorations.map(u.changes);
+            this.scanner.schedule();
+          }
         }
-        if (u.docChanged || u.viewportChanged || toggled) {
+        if (toggled || (!u.docChanged && hasRescan(u.transactions))) {
           this.decorations = this.build(u.view);
         }
+      }
+
+      destroy(): void {
+        this.scanner.destroy();
       }
 
       private build(view: EditorView): DecorationSet {
@@ -172,11 +194,7 @@ export function inlineReviewExtension(controller: InlineController): Extension {
         // Cards must be scanned with the note's real path: card ids hash the
         // file path, so a placeholder path would save ratings under ids that
         // never match the note's cards (and get pruned on the next scan).
-        const filePath = view.state.field(editorInfoField, false)?.file?.path;
-        if (!filePath) return builder.finish();
-
-        const text = view.state.doc.toString();
-        const cards = scanCards(text, filePath, controller.getSettings());
+        const cards = this.scanner.get();
 
         // Group cards by their start line.
         const groups = new Map<number, LineRegion>();

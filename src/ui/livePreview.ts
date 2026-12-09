@@ -2,6 +2,7 @@ import { Extension, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { Settings } from "../types";
 import { scanCards } from "../parser";
+import { CardScanner, hasRescan } from "./cardScan";
 
 const DELIM_MARK = Decoration.mark({ class: "sf-lp-delim" });
 const HEADER_RE = /:::\s*$/;
@@ -17,15 +18,29 @@ export function livePreviewExtension(getSettings: () => Settings): Extension {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
+      private scanner: CardScanner;
 
       constructor(view: EditorView) {
+        this.scanner = new CardScanner(
+          view,
+          (text) => scanCards(text, "__lp__", getSettings()),
+          () => JSON.stringify(getSettings()),
+        );
         this.decorations = this.build(view);
       }
 
       update(u: ViewUpdate): void {
-        if (u.docChanged || u.viewportChanged) {
+        if (u.docChanged) {
+          // Keep existing marks in place while typing; rescan once it pauses.
+          this.decorations = this.decorations.map(u.changes);
+          this.scanner.schedule();
+        } else if (hasRescan(u.transactions) || (u.viewportChanged && !this.scanner.pending)) {
           this.decorations = this.build(u.view);
         }
+      }
+
+      destroy(): void {
+        this.scanner.destroy();
       }
 
       private build(view: EditorView): DecorationSet {
@@ -35,7 +50,7 @@ export function livePreviewExtension(getSettings: () => Settings): Extension {
 
         // Only style delimiters that the parser actually treats as cards.
         const cardLines = new Set(
-          scanCards(view.state.doc.toString(), "__lp__", settings).map((c) => c.startLine),
+          this.scanner.get().map((c) => c.startLine),
         );
 
         for (const { from, to } of view.visibleRanges) {
