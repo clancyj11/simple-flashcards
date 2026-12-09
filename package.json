@@ -1,6 +1,6 @@
 {
   "name": "simple-flashcards",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "RemNote-style inline flashcard syntax with optional spaced repetition for Obsidian.",
   "main": "main.js",
   "scripts": {
