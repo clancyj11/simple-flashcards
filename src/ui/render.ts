@@ -1,4 +1,5 @@
 import { App, Component, MarkdownRenderer } from "obsidian";
+import { createMediaEl, EMBED_RE, resolveMediaEmbeds } from "./media";
 
 const WIKILINK_RE = /!?\[\[([^\[\]|]*?)(?:\|([^\[\]]*))?\]\]/g;
 
@@ -40,6 +41,8 @@ export async function renderCardText(
     await MarkdownRenderer.render(app, line, lineEl, sourcePath, component);
   }
 
+  resolveMediaEmbeds(app, el, sourcePath);
+
   // Rendered internal links don't navigate on their own inside a modal.
   el.querySelectorAll<HTMLAnchorElement>("a.internal-link").forEach((a) => {
     a.addEventListener("click", (evt) => {
@@ -48,4 +51,26 @@ export async function renderCardText(
       if (href) void app.workspace.openLinkText(href, sourcePath, true);
     });
   });
+}
+
+/**
+ * Append plain card text to `el`, turning `![[image.png]]` / `![[clip.mp3]]`
+ * embeds into media elements and other wikilinks into their display text.
+ * Used for cloze lines, which are built span by span rather than rendered.
+ */
+export function appendTextWithMedia(
+  app: App,
+  el: HTMLElement,
+  text: string,
+  sourcePath: string,
+): void {
+  let last = 0;
+  for (const m of text.matchAll(EMBED_RE)) {
+    const media = createMediaEl(app, m[1], m[2], sourcePath);
+    if (!media) continue;
+    if (m.index! > last) el.appendText(wikilinkDisplayText(text.slice(last, m.index)));
+    el.appendChild(media);
+    last = m.index! + m[0].length;
+  }
+  if (last < text.length) el.appendText(wikilinkDisplayText(text.slice(last)));
 }

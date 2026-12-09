@@ -79,6 +79,8 @@ export interface Settings {
   reverseBasicCards: boolean;
   /** Show the count of due cards in the status bar. */
   showDueBadge: boolean;
+  /** Play the first audio clip on a card face when it is shown. */
+  autoplayAudio: boolean;
 }
 
 /** Review counts for one local calendar day. */
@@ -117,6 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enableMultiline: true,
   reverseBasicCards: false,
   showDueBadge: true,
+  autoplayAudio: false,
 };
 
 export const DATA_VERSION = 1;

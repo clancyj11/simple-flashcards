@@ -102,6 +102,18 @@ export class SimpleFlashcardsSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Play audio automatically")
+      .setDesc(
+        "When a card face with an embedded audio clip (e.g. ![[word.mp3]]) is shown " +
+          "in review, play its first clip.",
+      )
+      .addToggle((t) =>
+        t.setValue(store.settings.autoplayAudio).onChange(async (v) => {
+          await store.updateSettings({ autoplayAudio: v });
+        }),
+      );
+
+    new Setting(containerEl)
       .setName("Card syntax")
       .setDesc(
         "Cards are only read inside a block: a bullet ending with ':::' opens " +
