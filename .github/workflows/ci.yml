@@ -19,6 +19,10 @@ jobs:
           node-version: "22.x"
           cache: npm
 
+      # The community plugin review installs with npm 11, which is stricter
+      # about the lockfile than the npm 10 bundled with Node 22.
+      - name: Check the lockfile installs with npm 11
+        run: npx --yes npm@11 ci --dry-run
       - run: npm ci
       - run: npm run lint
       - run: npm run build
