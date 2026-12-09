@@ -4,3 +4,5 @@ export class Component {}
 export class TFile {}
 export const MarkdownRenderer = {};
 export const editorInfoField = {};
+export class TFolder {}
+export const getAllTags = (): string[] | null => null;
