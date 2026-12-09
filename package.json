@@ -5,17 +5,22 @@
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production"
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "vitest run"
   },
-  "keywords": ["obsidian", "flashcards", "spaced-repetition"],
+  "keywords": [
+    "obsidian",
+    "flashcards",
+    "spaced-repetition"
+  ],
   "license": "MIT",
   "devDependencies": {
-    "@codemirror/state": "^6.4.1",
-    "@codemirror/view": "^6.26.3",
-    "@types/node": "^20.11.0",
-    "builtin-modules": "^3.3.0",
-    "esbuild": "^0.20.2",
-    "obsidian": "^1.5.7",
-    "typescript": "^5.4.5"
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }
