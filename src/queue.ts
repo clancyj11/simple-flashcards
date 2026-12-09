@@ -7,7 +7,9 @@ import { isDue, isNew } from "./scheduler";
 export type QueueScope =
   | { kind: "vault" }
   | { kind: "file"; file: TFile }
-  | { kind: "deck"; deck: string };
+  | { kind: "deck"; deck: string }
+  /** Cards from a fixed set of notes, e.g. a folder or every note with a tag. */
+  | { kind: "files"; paths: Set<string> };
 
 export interface DeckSummary {
   deck: string;
@@ -110,6 +112,8 @@ export async function buildQueue(
 
   if (scope.kind === "deck") {
     all = all.filter((c) => inDeck(c, scope.deck));
+  } else if (scope.kind === "files") {
+    all = all.filter((c) => scope.paths.has(c.file));
   }
 
   if (!store.settings.spacedRepetitionEnabled) {
@@ -163,10 +167,18 @@ export async function collectDecks(vault: Vault, store: Store): Promise<DeckSumm
   return [...byDeck.values()].sort((a, b) => a.deck.localeCompare(b.deck));
 }
 
-/** Every card in the vault joined with its schedule and status, for the browser. */
-export async function collectCards(vault: Vault, store: Store): Promise<CardRow[]> {
+/**
+ * Every card in the vault joined with its schedule and status, for the browser.
+ * Pass `reconcile: false` for background counts, so a half-finished edit never
+ * migrates or prunes a schedule while the user is still typing.
+ */
+export async function collectCards(
+  vault: Vault,
+  store: Store,
+  opts: { reconcile?: boolean } = {},
+): Promise<CardRow[]> {
   const all = await scanVault(vault, store);
-  store.reconcile(all);
+  if (opts.reconcile !== false) store.reconcile(all);
   const now = Date.now();
   return all.map((card) => ({
     card,

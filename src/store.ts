@@ -1,5 +1,14 @@
-import { Card, CardSchedule, DATA_VERSION, DEFAULT_SETTINGS, PluginData, Settings } from "./types";
-import { newSchedule } from "./scheduler";
+import {
+  Card,
+  CardSchedule,
+  DATA_VERSION,
+  DEFAULT_SETTINGS,
+  PluginData,
+  Rating,
+  Settings,
+} from "./types";
+import { applyRating, isNew, newSchedule } from "./scheduler";
+import { dayKey } from "./stats";
 
 /** Obsidian's Plugin exposes these; typed here to avoid a hard import. */
 export interface DataIO {
@@ -36,11 +45,23 @@ export function diceSimilarity(a: string, b: string): number {
  */
 export class Store {
   private io: DataIO;
+  private listeners = new Set<() => void>();
   data: PluginData;
 
   constructor(io: DataIO) {
     this.io = io;
-    this.data = { version: DATA_VERSION, settings: { ...DEFAULT_SETTINGS }, cards: {} };
+    this.data = {
+      version: DATA_VERSION,
+      settings: { ...DEFAULT_SETTINGS },
+      cards: {},
+      history: {},
+    };
+  }
+
+  /** Call `fn` after every save. Returns an unsubscribe function. */
+  onChange(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
   }
 
   async load(): Promise<void> {
@@ -49,11 +70,13 @@ export class Store {
       version: DATA_VERSION,
       settings: { ...DEFAULT_SETTINGS, ...(raw?.settings ?? {}) },
       cards: raw?.cards ?? {},
+      history: raw?.history ?? {},
     };
   }
 
   async save(): Promise<void> {
     await this.io.saveData(this.data);
+    for (const fn of this.listeners) fn();
   }
 
   get settings(): Settings {
@@ -81,6 +104,25 @@ export class Store {
       s.text = card.raw;
     }
     return s;
+  }
+
+  /**
+   * Apply a rating to a card, store its next schedule, and log it in the
+   * review history. Does not save.
+   */
+  recordReview(card: Card, rating: Rating, now = Date.now()): CardSchedule {
+    const current = this.ensureSchedule(card);
+    const wasNew = isNew(current);
+    const next = applyRating(current, rating, this.data.settings, now);
+    this.setSchedule(card.id, next);
+
+    const key = dayKey(now);
+    const day = (this.data.history[key] ??= { reviews: 0, learned: 0, passed: 0, failed: 0 });
+    day.reviews += 1;
+    if (wasNew) day.learned += 1;
+    else if (rating === "again") day.failed += 1;
+    else day.passed += 1;
+    return next;
   }
 
   setSchedule(id: string, schedule: CardSchedule): void {

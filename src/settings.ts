@@ -65,6 +65,15 @@ export class SimpleFlashcardsSettingTab extends PluginSettingTab {
         }),
       );
 
+    new Setting(containerEl)
+      .setName("Show due count in status bar")
+      .setDesc("A count of due cards at the bottom of the window. Click it to start a review.")
+      .addToggle((t) =>
+        t.setValue(store.settings.showDueBadge).onChange(async (v) => {
+          await store.updateSettings({ showDueBadge: v });
+        }),
+      );
+
     new Setting(containerEl).setName("Decks").setHeading();
 
     new Setting(containerEl)
@@ -89,6 +98,18 @@ export class SimpleFlashcardsSettingTab extends PluginSettingTab {
         t.setValue(store.settings.livePreviewStyling).onChange(async (v) => {
           await store.updateSettings({ livePreviewStyling: v });
           this.app.workspace.updateOptions();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName("Play audio automatically")
+      .setDesc(
+        "When a card face with an embedded audio clip (e.g. ![[word.mp3]]) is shown " +
+          "in review, play its first clip.",
+      )
+      .addToggle((t) =>
+        t.setValue(store.settings.autoplayAudio).onChange(async (v) => {
+          await store.updateSettings({ autoplayAudio: v });
         }),
       );
 
@@ -120,5 +141,17 @@ export class SimpleFlashcardsSettingTab extends PluginSettingTab {
           }),
         );
     }
+
+    new Setting(containerEl)
+      .setName("Reverse :: cards")
+      .setDesc(
+        "Also quiz every '::' card back-to-front, as a second card with its own schedule. " +
+          "Use '<>' instead to reverse only some cards.",
+      )
+      .addToggle((t) =>
+        t.setValue(store.settings.reverseBasicCards).onChange(async (v) => {
+          await store.updateSettings({ reverseBasicCards: v });
+        }),
+      );
   }
 }

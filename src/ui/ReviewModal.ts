@@ -1,8 +1,8 @@
 import { App, Component, KeymapEventHandler, Modal } from "obsidian";
 import { Card, Rating } from "../types";
 import { Store } from "../store";
-import { applyRating } from "../scheduler";
-import { renderCardText, wikilinkDisplayText } from "./render";
+import { appendTextWithMedia, renderCardText, wikilinkDisplayText } from "./render";
+import { autoplayFirstAudio } from "./media";
 
 const RATINGS: Array<{ rating: Rating; label: string; cls: string }> = [
   { rating: "again", label: "Again", cls: "sf-rate-again" },
@@ -13,7 +13,9 @@ const RATINGS: Array<{ rating: Rating; label: string; cls: string }> = [
 
 /** Render a cloze line into `el`, with each target span blanked or revealed. */
 function renderCloze(
+  app: App,
   el: HTMLElement,
+  card: Card,
   lineText: string,
   spans: Array<[number, number]>,
   reveal: boolean,
@@ -22,12 +24,14 @@ function renderCloze(
   const sorted = [...spans].sort((a, b) => a[0] - b[0]);
   let cursor = 0;
   for (const [start, end] of sorted) {
-    if (start > cursor) el.appendText(wikilinkDisplayText(lineText.slice(cursor, start)));
-    const target = el.createSpan({ text: wikilinkDisplayText(lineText.slice(start, end)) });
-    target.addClass(reveal ? "sf-cloze-filled" : "sf-cloze-blank");
+    if (start > cursor) appendTextWithMedia(app, el, lineText.slice(cursor, start), card.file);
+    const hidden = lineText.slice(start, end);
+    const target = el.createSpan({ cls: reveal ? "sf-cloze-filled" : "sf-cloze-blank" });
+    if (reveal) appendTextWithMedia(app, target, hidden, card.file);
+    else target.setText(wikilinkDisplayText(hidden));
     cursor = end;
   }
-  if (cursor < lineText.length) el.appendText(wikilinkDisplayText(lineText.slice(cursor)));
+  if (cursor < lineText.length) appendTextWithMedia(app, el, lineText.slice(cursor), card.file);
 }
 
 export class ReviewModal extends Modal {
@@ -89,9 +93,12 @@ export class ReviewModal extends Modal {
     const promptEl = face.createDiv({ cls: "sf-card-prompt" });
 
     if (card.type === "cloze" && card.lineText && card.clozeSpans) {
-      renderCloze(promptEl, card.lineText, card.clozeSpans, false);
+      renderCloze(this.app, promptEl, card, card.lineText, card.clozeSpans, false);
+      this.autoplay(promptEl);
     } else {
-      void renderCardText(this.app, card.front, promptEl, card.file, scope);
+      void renderCardText(this.app, card.front, promptEl, card.file, scope).then(() =>
+        this.autoplay(promptEl),
+      );
     }
 
     let revealed = false;
@@ -107,10 +114,12 @@ export class ReviewModal extends Modal {
       revealBtn.remove();
 
       if (card.type === "cloze" && card.lineText && card.clozeSpans) {
-        renderCloze(promptEl, card.lineText, card.clozeSpans, true);
+        renderCloze(this.app, promptEl, card, card.lineText, card.clozeSpans, true);
       } else {
         const answerEl = face.createDiv({ cls: "sf-card-answer" });
-        void renderCardText(this.app, card.back, answerEl, card.file, scope);
+        void renderCardText(this.app, card.back, answerEl, card.file, scope).then(() =>
+          this.autoplay(answerEl),
+        );
       }
 
       if (srEnabled) {
@@ -144,10 +153,13 @@ export class ReviewModal extends Modal {
     }
   }
 
+  /** Play a face's first audio clip, if the setting is on and the card is still shown. */
+  private autoplay(el: HTMLElement): void {
+    if (this.store.settings.autoplayAudio && el.isConnected) autoplayFirstAudio(el);
+  }
+
   private async rate(card: Card, rating: Rating): Promise<void> {
-    const current = this.store.ensureSchedule(card);
-    const next = applyRating(current, rating, this.store.settings);
-    this.store.setSchedule(card.id, next);
+    this.store.recordReview(card, rating);
     await this.store.save();
 
     // "Again" cards come back later in the same session.

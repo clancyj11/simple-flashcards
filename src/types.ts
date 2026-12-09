@@ -29,6 +29,8 @@ export interface Card {
   /** 0-based inclusive line range in the source file. */
   startLine: number;
   endLine: number;
+  /** True for the back-to-front copy of a `::` card (see `reverseBasicCards`). */
+  reversed?: boolean;
 }
 
 /** Persisted SM-2 scheduling state for one card id. */
@@ -73,12 +75,32 @@ export interface Settings {
   enableBidirectional: boolean;
   enableCloze: boolean;
   enableMultiline: boolean;
+  /** Also quiz `::` cards back-to-front, as a second card. */
+  reverseBasicCards: boolean;
+  /** Show the count of due cards in the status bar. */
+  showDueBadge: boolean;
+  /** Play the first audio clip on a card face when it is shown. */
+  autoplayAudio: boolean;
+}
+
+/** Review counts for one local calendar day. */
+export interface DayStats {
+  /** Every rating given that day. */
+  reviews: number;
+  /** Ratings of cards seen for the first time. */
+  learned: number;
+  /** Ratings of previously seen cards that were remembered (not "again"). */
+  passed: number;
+  /** Ratings of previously seen cards that were forgotten ("again"). */
+  failed: number;
 }
 
 export interface PluginData {
   version: number;
   settings: Settings;
   cards: Record<string, CardSchedule>;
+  /** Review history by local day, keyed `YYYY-MM-DD`. */
+  history: Record<string, DayStats>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -95,6 +117,9 @@ export const DEFAULT_SETTINGS: Settings = {
   enableBidirectional: true,
   enableCloze: true,
   enableMultiline: true,
+  reverseBasicCards: false,
+  showDueBadge: true,
+  autoplayAudio: false,
 };
 
 export const DATA_VERSION = 1;

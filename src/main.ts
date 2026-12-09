@@ -1,13 +1,17 @@
-import { Editor, MarkdownFileInfo, MarkdownView, Menu, Notice, Plugin } from "obsidian";
+import { Editor, MarkdownFileInfo, MarkdownView, Menu, Notice, Plugin, TFolder } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { Store } from "./store";
 import { buildQueue } from "./queue";
-import { applyRating } from "./scheduler";
 import { scanCards } from "./parser";
 import { Card, Rating } from "./types";
 import { ReviewModal } from "./ui/ReviewModal";
 import { DeckModal } from "./ui/DeckModal";
 import { CardBrowserModal } from "./ui/CardBrowserModal";
+import { FilterModal } from "./ui/FilterModal";
+import { StatsModal } from "./ui/StatsModal";
+import { DueBadge } from "./ui/dueBadge";
+import { exportToAnki } from "./exportAnki";
+import { filterLabel, filterPaths, ReviewFilter } from "./filter";
 import { SimpleFlashcardsSettingTab } from "./settings";
 import { inlineReviewExtension, isInlineActive, toggleInlineEffect } from "./ui/inlineReview";
 import { livePreviewExtension } from "./ui/livePreview";
@@ -23,10 +27,7 @@ export default class SimpleFlashcardsPlugin extends Plugin {
       inlineReviewExtension({
         getSettings: () => this.store.settings,
         rate: async (cards: Card[], rating: Rating) => {
-          for (const card of cards) {
-            const next = applyRating(this.store.ensureSchedule(card), rating, this.store.settings);
-            this.store.setSchedule(card.id, next);
-          }
+          for (const card of cards) this.store.recordReview(card, rating);
           await this.store.save();
         },
       }),
@@ -36,6 +37,8 @@ export default class SimpleFlashcardsPlugin extends Plugin {
     this.addSettingTab(new SimpleFlashcardsSettingTab(this.app, this));
 
     this.addRibbonIcon("layers", "Review flashcards", () => this.reviewVault());
+
+    new DueBadge(this, this.store, () => void this.reviewVault());
 
     this.addCommand({
       id: "review-due-cards",
@@ -63,9 +66,39 @@ export default class SimpleFlashcardsPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "review-folder-or-tag",
+      name: "Review a folder or tag…",
+      callback: () => {
+        new FilterModal(this.app, (f) => void this.reviewFilter(f)).open();
+      },
+    });
+
+    this.addCommand({
       id: "browse-cards",
       name: "Browse all flashcards",
       callback: () => new CardBrowserModal(this.app, this.store).open(),
+    });
+
+    this.addCommand({
+      id: "show-stats",
+      name: "Show stats",
+      callback: () => new StatsModal(this.app, this.store).open(),
+    });
+
+    this.addCommand({
+      id: "export-anki",
+      name: "Export all cards to Anki",
+      callback: () => void this.exportAnki(),
+    });
+
+    this.addCommand({
+      id: "export-anki-filter",
+      name: "Export a folder or tag to Anki…",
+      callback: () => {
+        new FilterModal(this.app, (f) =>
+          void this.exportAnki({ paths: filterPaths(this.app, f), label: filterLabel(f) }),
+        ).open();
+      },
     });
 
     this.addCommand({
@@ -80,6 +113,18 @@ export default class SimpleFlashcardsPlugin extends Plugin {
         return true;
       },
     });
+
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu, file) => {
+        if (!(file instanceof TFolder)) return;
+        menu.addItem((item) =>
+          item
+            .setTitle("Review flashcards in this folder")
+            .setIcon("layers")
+            .onClick(() => void this.reviewFilter({ kind: "folder", path: file.path })),
+        );
+      }),
+    );
 
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) =>
@@ -146,6 +191,27 @@ export default class SimpleFlashcardsPlugin extends Plugin {
   private async reviewDeck(deck: string): Promise<void> {
     const queue = await buildQueue(this.app.vault, this.store, { kind: "deck", deck });
     await this.store.save();
+    this.openReview(queue);
+  }
+
+  private async exportAnki(opts?: { paths?: Set<string>; label?: string }): Promise<void> {
+    try {
+      await exportToAnki(this.app, this.store, opts);
+      await this.store.save();
+    } catch (e) {
+      console.error("Simple Flashcards: Anki export failed", e);
+      new Notice("Anki export failed. See the developer console for details.");
+    }
+  }
+
+  private async reviewFilter(filter: ReviewFilter): Promise<void> {
+    const paths = filterPaths(this.app, filter);
+    const queue = await buildQueue(this.app.vault, this.store, { kind: "files", paths });
+    await this.store.save();
+    if (!queue.length) {
+      new Notice(`No flashcards due in ${filterLabel(filter)}.`);
+      return;
+    }
     this.openReview(queue);
   }
 

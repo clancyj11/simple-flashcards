@@ -55,6 +55,20 @@
   height: 0.75em;
 }
 
+/* Images, audio and video on card faces. */
+.sf-card-face img,
+.sf-card-face video,
+.sf-media {
+  max-width: 100%;
+  max-height: 40vh;
+  vertical-align: middle;
+}
+
+.sf-card-face audio {
+  max-width: 100%;
+  vertical-align: middle;
+}
+
 .sf-cloze-blank {
   padding: 0 0.4em;
   border-radius: var(--radius-s);
@@ -216,4 +230,86 @@
   padding: 0 0.5em;
   font-size: var(--font-ui-smaller);
   line-height: 1.6;
+}
+
+/* ===== Stats ===== */
+.sf-stats-modal .modal-content {
+  min-width: 460px;
+}
+
+.sf-stats-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.sf-stats-tile {
+  padding: 0.75rem;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  text-align: center;
+}
+
+.sf-stats-value {
+  font-size: 1.6em;
+  font-weight: var(--font-semibold);
+}
+
+.sf-stats-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.sf-stats-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 80px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.sf-stats-forecast {
+  height: 100px;
+  gap: 0.5rem;
+}
+
+.sf-stats-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-stats-barwrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sf-stats-bar {
+  min-height: 1px;
+  border-radius: 2px 2px 0 0;
+  background: var(--interactive-accent);
+}
+
+.sf-stats-bar-forecast {
+  background: var(--color-blue);
+}
+
+.sf-stats-axis {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ===== Status bar badge ===== */
+.sf-due-badge {
+  cursor: pointer;
+}
+
+.sf-due-badge-zero {
+  color: var(--text-faint);
 }
