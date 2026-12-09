@@ -1,16 +1,8 @@
 import { App, TFile } from "obsidian";
+import { AUDIO_EXT, IMAGE_EXT, VIDEO_EXT } from "../text";
 
-export const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "bmp", "svg", "webp", "avif"]);
-export const AUDIO_EXT = new Set(["mp3", "wav", "m4a", "ogg", "flac", "3gp", "opus"]);
-export const VIDEO_EXT = new Set(["mp4", "webm", "ogv", "mov", "mkv"]);
+export { EMBED_RE } from "../text";
 
-/** `![[file]]` / `![[file|size]]` embeds. */
-export const EMBED_RE = /!\[\[([^\[\]|]+?)(?:\|([^\[\]]*))?\]\]/g;
-
-export function isMediaExt(ext: string): boolean {
-  const e = ext.toLowerCase();
-  return IMAGE_EXT.has(e) || AUDIO_EXT.has(e) || VIDEO_EXT.has(e);
-}
 
 /** Apply Obsidian's `|200` or `|200x100` embed size to an element. */
 function applySize(el: HTMLElement, size: string | null | undefined): void {

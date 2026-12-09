@@ -1,22 +1,8 @@
 import { App, Component, MarkdownRenderer } from "obsidian";
 import { createMediaEl, EMBED_RE, resolveMediaEmbeds } from "./media";
+import { wikilinkDisplayText } from "../text";
 
-const WIKILINK_RE = /!?\[\[([^\[\]|]*?)(?:\|([^\[\]]*))?\]\]/g;
-
-/**
- * Replace Obsidian wikilinks/embeds with the text Obsidian would display:
- * `[[Note|Alias]]` -> `Alias`, `[[Note]]` -> `Note`, `[[Note#Heading]]` -> `Note > Heading`.
- * Used where card text is shown as plain text (cloze lines, card browser).
- */
-export function wikilinkDisplayText(text: string): string {
-  return text.replace(WIKILINK_RE, (_m, target: string, alias?: string) => {
-    if (alias && alias.trim()) return alias.trim();
-    const t = target.trim();
-    const [note, ...sub] = t.split("#");
-    const parts = [note.replace(/\.md$/i, ""), ...sub].filter((p) => p.trim());
-    return parts.map((p) => p.replace(/^\^/, "").trim()).join(" > ");
-  });
-}
+export { wikilinkDisplayText };
 
 /**
  * Render card text as Markdown, so wikilinks, emphasis, math, etc. display

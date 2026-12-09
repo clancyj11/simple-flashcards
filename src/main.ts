@@ -10,6 +10,7 @@ import { CardBrowserModal } from "./ui/CardBrowserModal";
 import { FilterModal } from "./ui/FilterModal";
 import { StatsModal } from "./ui/StatsModal";
 import { DueBadge } from "./ui/dueBadge";
+import { exportToAnki } from "./exportAnki";
 import { filterLabel, filterPaths, ReviewFilter } from "./filter";
 import { SimpleFlashcardsSettingTab } from "./settings";
 import { inlineReviewExtension, isInlineActive, toggleInlineEffect } from "./ui/inlineReview";
@@ -82,6 +83,22 @@ export default class SimpleFlashcardsPlugin extends Plugin {
       id: "show-stats",
       name: "Show stats",
       callback: () => new StatsModal(this.app, this.store).open(),
+    });
+
+    this.addCommand({
+      id: "export-anki",
+      name: "Export all cards to Anki",
+      callback: () => void this.exportAnki(),
+    });
+
+    this.addCommand({
+      id: "export-anki-filter",
+      name: "Export a folder or tag to Anki…",
+      callback: () => {
+        new FilterModal(this.app, (f) =>
+          void this.exportAnki({ paths: filterPaths(this.app, f), label: filterLabel(f) }),
+        ).open();
+      },
     });
 
     this.addCommand({
@@ -175,6 +192,16 @@ export default class SimpleFlashcardsPlugin extends Plugin {
     const queue = await buildQueue(this.app.vault, this.store, { kind: "deck", deck });
     await this.store.save();
     this.openReview(queue);
+  }
+
+  private async exportAnki(opts?: { paths?: Set<string>; label?: string }): Promise<void> {
+    try {
+      await exportToAnki(this.app, this.store, opts);
+      await this.store.save();
+    } catch (e) {
+      console.error("Simple Flashcards: Anki export failed", e);
+      new Notice("Anki export failed. See the developer console for details.");
+    }
   }
 
   private async reviewFilter(filter: ReviewFilter): Promise<void> {
