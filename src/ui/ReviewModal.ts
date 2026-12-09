@@ -106,7 +106,7 @@ export class ReviewModal extends Modal {
     const buttonRow = contentEl.createDiv({ cls: "sf-button-row" });
 
     const suspendBtn = contentEl.createEl("button", { text: "Suspend card", cls: "sf-suspend" });
-    suspendBtn.addEventListener("click", () => this.suspend(card));
+    suspendBtn.addEventListener("click", () => void this.suspend(card));
 
     const showAnswer = () => {
       if (revealed) return;
@@ -125,7 +125,7 @@ export class ReviewModal extends Modal {
       if (srEnabled) {
         for (const { rating, label, cls } of RATINGS) {
           const btn = buttonRow.createEl("button", { text: label, cls });
-          btn.addEventListener("click", () => this.rate(card, rating));
+          btn.addEventListener("click", () => void this.rate(card, rating));
         }
       } else {
         const next = buttonRow.createEl("button", { text: "Next", cls: "mod-cta" });

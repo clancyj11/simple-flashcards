@@ -6,7 +6,9 @@ import { CardScanner, hasRescan } from "./cardScan";
 
 const DELIM_MARK = Decoration.mark({ class: "sf-lp-delim" });
 const HEADER_RE = /:::\s*$/;
-const INLINE_DELIM = /(?<=\s)(>>|<<|<>|::)(?=\s)/g;
+// No lookbehind: regex lookbehind is a syntax error on iOS before 16.4.
+// Group 1 is the whitespace before the delimiter, group 2 the delimiter.
+const INLINE_DELIM = /(\s)(>>|<<|<>|::)(?=\s)/g;
 const END_DELIM = /(;;)\s*$/;
 
 /**
@@ -67,7 +69,8 @@ export function livePreviewExtension(getSettings: () => Settings): Extension {
               let m: RegExpExecArray | null;
               INLINE_DELIM.lastIndex = 0;
               while ((m = INLINE_DELIM.exec(line.text))) {
-                marks.push([line.from + m.index, line.from + m.index + m[1].length]);
+                const start = line.from + m.index + m[1].length;
+                marks.push([start, start + m[2].length]);
               }
               const end = line.text.match(END_DELIM);
               if (end) {
