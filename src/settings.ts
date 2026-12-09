@@ -188,7 +188,7 @@ export class SimpleFlashcardsSettingTab extends PluginSettingTab {
 
   async setControlValue(key: string, value: unknown): Promise<void> {
     const v = key === "deckTagPrefix" ? cleanTagPrefix(String(value)) : value;
-    await this.save({ [key]: v } as Partial<Settings>);
+    await this.save({ [key]: v });
   }
 
   private async save(patch: Partial<Settings>): Promise<void> {

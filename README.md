@@ -151,6 +151,7 @@ npm ci          # install dependencies
 npm run dev     # rebuild main.js on change
 npm run build   # type-check and build main.js
 npm test        # run the test suite
+npm run lint    # lint with Obsidian's community plugin review rules
 ```
 
 Releases are built by CI: push a tag matching the version in `manifest.json`
