@@ -1,6 +1,7 @@
 import { App, Modal, TFile } from "obsidian";
 import { Store } from "../store";
 import { CardRow, collectCards, CardStatus } from "../queue";
+import { wikilinkDisplayText } from "./render";
 
 const STATUS_RANK: Record<CardStatus, number> = {
   due: 0,
@@ -78,6 +79,8 @@ export class CardBrowserModal extends Modal {
       return (
         r.card.front.toLowerCase().includes(this.filter) ||
         r.card.back.toLowerCase().includes(this.filter) ||
+        wikilinkDisplayText(r.card.front).toLowerCase().includes(this.filter) ||
+        wikilinkDisplayText(r.card.back).toLowerCase().includes(this.filter) ||
         r.card.deck.toLowerCase().includes(this.filter)
       );
     });
@@ -90,7 +93,7 @@ export class CardBrowserModal extends Modal {
     for (const row of matches) {
       const el = list.createDiv({ cls: "sf-browser-row" });
       const main = el.createDiv({ cls: "sf-browser-main" });
-      main.createSpan({ cls: "sf-browser-front", text: row.card.front });
+      main.createSpan({ cls: "sf-browser-front", text: wikilinkDisplayText(row.card.front) });
       const meta = el.createDiv({ cls: "sf-browser-meta" });
       meta.createSpan({ cls: "sf-progress", text: row.card.deck });
       meta.createSpan({ cls: "sf-progress", text: row.card.type });

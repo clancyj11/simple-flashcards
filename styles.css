@@ -32,6 +32,29 @@
   color: var(--text-accent);
 }
 
+/* Keep line breaks in card text (multi-line `;;` answers, issue #2). */
+.sf-card-prompt,
+.sf-card-answer {
+  white-space: pre-wrap;
+}
+
+/* Rendered Markdown: one block per source line, without paragraph gaps. */
+.sf-markdown {
+  white-space: normal;
+}
+
+.sf-markdown .sf-card-line > :first-child {
+  margin-top: 0;
+}
+
+.sf-markdown .sf-card-line > :last-child {
+  margin-bottom: 0;
+}
+
+.sf-markdown .sf-card-line-empty {
+  height: 0.75em;
+}
+
 .sf-cloze-blank {
   padding: 0 0.4em;
   border-radius: var(--radius-s);

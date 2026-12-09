@@ -7,6 +7,7 @@ import {
   ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
+import { editorInfoField } from "obsidian";
 import { Card, Rating, Settings } from "../types";
 import { scanCards } from "../parser";
 
@@ -168,8 +169,14 @@ export function inlineReviewExtension(controller: InlineController): Extension {
         const builder = new RangeSetBuilder<Decoration>();
         if (!isInlineActive(view)) return builder.finish();
 
+        // Cards must be scanned with the note's real path: card ids hash the
+        // file path, so a placeholder path would save ratings under ids that
+        // never match the note's cards (and get pruned on the next scan).
+        const filePath = view.state.field(editorInfoField, false)?.file?.path;
+        if (!filePath) return builder.finish();
+
         const text = view.state.doc.toString();
-        const cards = scanCards(text, "__inline__", controller.getSettings());
+        const cards = scanCards(text, filePath, controller.getSettings());
 
         // Group cards by their start line.
         const groups = new Map<number, LineRegion>();
