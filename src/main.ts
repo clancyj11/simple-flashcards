@@ -1,4 +1,4 @@
-import { Editor, MarkdownFileInfo, MarkdownView, Menu, Notice, Plugin } from "obsidian";
+import { Editor, MarkdownFileInfo, MarkdownView, Menu, Notice, Plugin, TFolder } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { Store } from "./store";
 import { buildQueue } from "./queue";
@@ -8,6 +8,8 @@ import { Card, Rating } from "./types";
 import { ReviewModal } from "./ui/ReviewModal";
 import { DeckModal } from "./ui/DeckModal";
 import { CardBrowserModal } from "./ui/CardBrowserModal";
+import { FilterModal } from "./ui/FilterModal";
+import { filterLabel, filterPaths, ReviewFilter } from "./filter";
 import { SimpleFlashcardsSettingTab } from "./settings";
 import { inlineReviewExtension, isInlineActive, toggleInlineEffect } from "./ui/inlineReview";
 import { livePreviewExtension } from "./ui/livePreview";
@@ -63,6 +65,14 @@ export default class SimpleFlashcardsPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "review-folder-or-tag",
+      name: "Review a folder or tag…",
+      callback: () => {
+        new FilterModal(this.app, (f) => void this.reviewFilter(f)).open();
+      },
+    });
+
+    this.addCommand({
       id: "browse-cards",
       name: "Browse all flashcards",
       callback: () => new CardBrowserModal(this.app, this.store).open(),
@@ -80,6 +90,18 @@ export default class SimpleFlashcardsPlugin extends Plugin {
         return true;
       },
     });
+
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu, file) => {
+        if (!(file instanceof TFolder)) return;
+        menu.addItem((item) =>
+          item
+            .setTitle("Review flashcards in this folder")
+            .setIcon("layers")
+            .onClick(() => void this.reviewFilter({ kind: "folder", path: file.path })),
+        );
+      }),
+    );
 
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) =>
@@ -146,6 +168,17 @@ export default class SimpleFlashcardsPlugin extends Plugin {
   private async reviewDeck(deck: string): Promise<void> {
     const queue = await buildQueue(this.app.vault, this.store, { kind: "deck", deck });
     await this.store.save();
+    this.openReview(queue);
+  }
+
+  private async reviewFilter(filter: ReviewFilter): Promise<void> {
+    const paths = filterPaths(this.app, filter);
+    const queue = await buildQueue(this.app.vault, this.store, { kind: "files", paths });
+    await this.store.save();
+    if (!queue.length) {
+      new Notice(`No flashcards due in ${filterLabel(filter)}.`);
+      return;
+    }
     this.openReview(queue);
   }
 

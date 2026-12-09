@@ -7,7 +7,9 @@ import { isDue, isNew } from "./scheduler";
 export type QueueScope =
   | { kind: "vault" }
   | { kind: "file"; file: TFile }
-  | { kind: "deck"; deck: string };
+  | { kind: "deck"; deck: string }
+  /** Cards from a fixed set of notes, e.g. a folder or every note with a tag. */
+  | { kind: "files"; paths: Set<string> };
 
 export interface DeckSummary {
   deck: string;
@@ -110,6 +112,8 @@ export async function buildQueue(
 
   if (scope.kind === "deck") {
     all = all.filter((c) => inDeck(c, scope.deck));
+  } else if (scope.kind === "files") {
+    all = all.filter((c) => scope.paths.has(c.file));
   }
 
   if (!store.settings.spacedRepetitionEnabled) {
