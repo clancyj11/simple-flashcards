@@ -1,4 +1,4 @@
-import { App, Component, Modal } from "obsidian";
+import { App, Component, KeymapEventHandler, Modal } from "obsidian";
 import { Card, Rating } from "../types";
 import { Store } from "../store";
 import { applyRating } from "../scheduler";
@@ -37,6 +37,8 @@ export class ReviewModal extends Modal {
   private closeCallback?: () => void;
   /** Owns rendered Markdown children for the current card; reset per card. */
   private renderScope: Component | null = null;
+  /** Hotkeys bound to the current card; replaced on every card. */
+  private hotkeys: KeymapEventHandler[] = [];
 
   constructor(app: App, store: Store, queue: Card[], closeCallback?: () => void) {
     super(app);
@@ -59,6 +61,10 @@ export class ReviewModal extends Modal {
   private renderCard(): void {
     const { contentEl } = this;
     contentEl.empty();
+    // Drop the previous card's hotkeys, or they keep firing (and re-rating
+    // the previous card) ahead of this card's handlers.
+    for (const h of this.hotkeys) this.scope.unregister(h);
+    this.hotkeys = [];
     this.renderScope?.unload();
     this.renderScope = new Component();
     this.renderScope.load();
@@ -121,19 +127,19 @@ export class ReviewModal extends Modal {
     revealBtn.addEventListener("click", showAnswer);
 
     // Spacebar reveals; 1-4 rate.
-    this.scope.register([], " ", (evt) => {
+    this.hotkeys.push(this.scope.register([], " ", (evt) => {
       evt.preventDefault();
       showAnswer();
       return false;
-    });
+    }));
     if (srEnabled) {
       RATINGS.forEach(({ rating }, i) => {
-        this.scope.register([], String(i + 1), (evt) => {
+        this.hotkeys.push(this.scope.register([], String(i + 1), (evt) => {
           if (!revealed) return false;
           evt.preventDefault();
-          this.rate(card, rating);
+          void this.rate(card, rating);
           return false;
-        });
+        }));
       });
     }
   }
