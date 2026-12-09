@@ -112,8 +112,7 @@ class ControlWidget extends WidgetType {
   }
 
   toDOM(): HTMLElement {
-    const bar = document.createElement("span");
-    bar.className = "sf-inline-bar";
+    const bar = createSpan({ cls: "sf-inline-bar" });
     if (this.region.done) {
       bar.createEl("span", { text: "✓ reviewed", cls: "sf-progress" });
       return bar;

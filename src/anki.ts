@@ -69,15 +69,18 @@ export function markdownToAnkiHtml(md: string, sourcePath: string, resolve: Medi
     const html = name ? mediaHtml(name) : null;
     return html ? keep(html) : m;
   });
-  s = s.replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text: string, url: string) =>
-    /^[a-z]+:/i.test(url) ? keep(`<a href="${escapeHtml(url)}">${escapeHtml(text)}</a>`) : text,
-  );
+  // Regex lookbehind is a syntax error on iOS before 16.4, so leftover
+  // `![...](...)` images are matched here and passed through unchanged.
+  s = s.replace(/(!?)\[([^\]]+)\]\(([^)\s]+)\)/g, (m, bang: string, text: string, url: string) => {
+    if (bang) return m;
+    return /^[a-z]+:/i.test(url) ? keep(`<a href="${escapeHtml(url)}">${escapeHtml(text)}</a>`) : text;
+  });
   s = wikilinkDisplayText(s);
 
   s = escapeHtml(s);
   s = s.replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_m, a?: string, b?: string) => `<b>${a ?? b}</b>`);
-  s = s.replace(/(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?!\*)|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])/g,
-    (_m, a?: string, b?: string) => `<i>${a ?? b}</i>`);
+  s = s.replace(/(^|[^\w*])\*(\S(?:.*?\S)?)\*(?!\*)/g, "$1<i>$2</i>");
+  s = s.replace(/(^|[^\w_])_(\S(?:.*?\S)?)_(?![\w_])/g, "$1<i>$2</i>");
   s = s.replace(/~~(.+?)~~/g, "<s>$1</s>");
   s = s.replace(/==(.+?)==/g, "<mark>$1</mark>");
   s = s.replace(/\n/g, "<br>");

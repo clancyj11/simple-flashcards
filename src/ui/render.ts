@@ -54,9 +54,9 @@ export function appendTextWithMedia(
   for (const m of text.matchAll(EMBED_RE)) {
     const media = createMediaEl(app, m[1], m[2], sourcePath);
     if (!media) continue;
-    if (m.index! > last) el.appendText(wikilinkDisplayText(text.slice(last, m.index)));
+    if (m.index > last) el.appendText(wikilinkDisplayText(text.slice(last, m.index)));
     el.appendChild(media);
-    last = m.index! + m[0].length;
+    last = m.index + m[0].length;
   }
   if (last < text.length) el.appendText(wikilinkDisplayText(text.slice(last)));
 }

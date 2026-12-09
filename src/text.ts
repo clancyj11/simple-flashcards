@@ -1,6 +1,6 @@
 /** Pure text helpers shared by the UI and exporters (no Obsidian imports). */
 
-export const WIKILINK_RE = /!?\[\[([^\[\]|]*?)(?:\|([^\[\]]*))?\]\]/g;
+export const WIKILINK_RE = /!?\[\[([^[\]|]*?)(?:\|([^[\]]*))?\]\]/g;
 
 /**
  * Replace Obsidian wikilinks/embeds with the text Obsidian would display:
@@ -22,7 +22,7 @@ export const AUDIO_EXT = new Set(["mp3", "wav", "m4a", "ogg", "flac", "3gp", "op
 export const VIDEO_EXT = new Set(["mp4", "webm", "ogv", "mov", "mkv"]);
 
 /** `![[file]]` / `![[file|size]]` embeds. */
-export const EMBED_RE = /!\[\[([^\[\]|]+?)(?:\|([^\[\]]*))?\]\]/g;
+export const EMBED_RE = /!\[\[([^[\]|]+?)(?:\|([^[\]]*))?\]\]/g;
 
 export function isMediaExt(ext: string): boolean {
   const e = ext.toLowerCase();
