@@ -2,13 +2,14 @@ import { Editor, MarkdownFileInfo, MarkdownView, Menu, Notice, Plugin, TFolder }
 import { EditorView } from "@codemirror/view";
 import { Store } from "./store";
 import { buildQueue } from "./queue";
-import { applyRating } from "./scheduler";
 import { scanCards } from "./parser";
 import { Card, Rating } from "./types";
 import { ReviewModal } from "./ui/ReviewModal";
 import { DeckModal } from "./ui/DeckModal";
 import { CardBrowserModal } from "./ui/CardBrowserModal";
 import { FilterModal } from "./ui/FilterModal";
+import { StatsModal } from "./ui/StatsModal";
+import { DueBadge } from "./ui/dueBadge";
 import { filterLabel, filterPaths, ReviewFilter } from "./filter";
 import { SimpleFlashcardsSettingTab } from "./settings";
 import { inlineReviewExtension, isInlineActive, toggleInlineEffect } from "./ui/inlineReview";
@@ -25,10 +26,7 @@ export default class SimpleFlashcardsPlugin extends Plugin {
       inlineReviewExtension({
         getSettings: () => this.store.settings,
         rate: async (cards: Card[], rating: Rating) => {
-          for (const card of cards) {
-            const next = applyRating(this.store.ensureSchedule(card), rating, this.store.settings);
-            this.store.setSchedule(card.id, next);
-          }
+          for (const card of cards) this.store.recordReview(card, rating);
           await this.store.save();
         },
       }),
@@ -38,6 +36,8 @@ export default class SimpleFlashcardsPlugin extends Plugin {
     this.addSettingTab(new SimpleFlashcardsSettingTab(this.app, this));
 
     this.addRibbonIcon("layers", "Review flashcards", () => this.reviewVault());
+
+    new DueBadge(this, this.store, () => void this.reviewVault());
 
     this.addCommand({
       id: "review-due-cards",
@@ -76,6 +76,12 @@ export default class SimpleFlashcardsPlugin extends Plugin {
       id: "browse-cards",
       name: "Browse all flashcards",
       callback: () => new CardBrowserModal(this.app, this.store).open(),
+    });
+
+    this.addCommand({
+      id: "show-stats",
+      name: "Show stats",
+      callback: () => new StatsModal(this.app, this.store).open(),
     });
 
     this.addCommand({

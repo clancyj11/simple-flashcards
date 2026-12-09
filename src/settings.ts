@@ -65,6 +65,15 @@ export class SimpleFlashcardsSettingTab extends PluginSettingTab {
         }),
       );
 
+    new Setting(containerEl)
+      .setName("Show due count in status bar")
+      .setDesc("A count of due cards at the bottom of the window. Click it to start a review.")
+      .addToggle((t) =>
+        t.setValue(store.settings.showDueBadge).onChange(async (v) => {
+          await store.updateSettings({ showDueBadge: v });
+        }),
+      );
+
     new Setting(containerEl).setName("Decks").setHeading();
 
     new Setting(containerEl)

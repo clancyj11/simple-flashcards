@@ -1,7 +1,6 @@
 import { App, Component, KeymapEventHandler, Modal } from "obsidian";
 import { Card, Rating } from "../types";
 import { Store } from "../store";
-import { applyRating } from "../scheduler";
 import { renderCardText, wikilinkDisplayText } from "./render";
 
 const RATINGS: Array<{ rating: Rating; label: string; cls: string }> = [
@@ -145,9 +144,7 @@ export class ReviewModal extends Modal {
   }
 
   private async rate(card: Card, rating: Rating): Promise<void> {
-    const current = this.store.ensureSchedule(card);
-    const next = applyRating(current, rating, this.store.settings);
-    this.store.setSchedule(card.id, next);
+    this.store.recordReview(card, rating);
     await this.store.save();
 
     // "Again" cards come back later in the same session.
