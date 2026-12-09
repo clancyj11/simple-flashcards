@@ -1,7 +1,7 @@
 {
   "id": "simple-flashcards",
   "name": "Simple Flashcards",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "minAppVersion": "1.4.0",
   "description": "RemNote-style inline flashcard syntax with optional spaced repetition.",
   "author": "Joey Clancy",
