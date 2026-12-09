@@ -95,3 +95,16 @@ progress isn't lost.
 - **Decks** — change the deck tag prefix.
 - **Appearance** — toggle live-preview styling of card delimiters.
 - **Card syntax** — enable or disable each delimiter type individually.
+
+## Development
+
+```sh
+npm ci          # install dependencies
+npm run dev     # rebuild main.js on change
+npm run build   # type-check and build main.js
+npm test        # run the test suite
+```
+
+Releases are built by CI: push a tag matching the version in `manifest.json`
+(e.g. `0.1.1`) and the release workflow publishes `main.js`, `manifest.json`
+and `styles.css`.
