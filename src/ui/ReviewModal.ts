@@ -1,7 +1,8 @@
-import { App, Modal } from "obsidian";
+import { App, Component, Modal } from "obsidian";
 import { Card, Rating } from "../types";
 import { Store } from "../store";
 import { applyRating } from "../scheduler";
+import { renderCardText, wikilinkDisplayText } from "./render";
 
 const RATINGS: Array<{ rating: Rating; label: string; cls: string }> = [
   { rating: "again", label: "Again", cls: "sf-rate-again" },
@@ -21,12 +22,12 @@ function renderCloze(
   const sorted = [...spans].sort((a, b) => a[0] - b[0]);
   let cursor = 0;
   for (const [start, end] of sorted) {
-    if (start > cursor) el.appendText(lineText.slice(cursor, start));
-    const target = el.createSpan({ text: lineText.slice(start, end) });
+    if (start > cursor) el.appendText(wikilinkDisplayText(lineText.slice(cursor, start)));
+    const target = el.createSpan({ text: wikilinkDisplayText(lineText.slice(start, end)) });
     target.addClass(reveal ? "sf-cloze-filled" : "sf-cloze-blank");
     cursor = end;
   }
-  if (cursor < lineText.length) el.appendText(lineText.slice(cursor));
+  if (cursor < lineText.length) el.appendText(wikilinkDisplayText(lineText.slice(cursor)));
 }
 
 export class ReviewModal extends Modal {
@@ -34,6 +35,8 @@ export class ReviewModal extends Modal {
   private queue: Card[];
   private index = 0;
   private closeCallback?: () => void;
+  /** Owns rendered Markdown children for the current card; reset per card. */
+  private renderScope: Component | null = null;
 
   constructor(app: App, store: Store, queue: Card[], closeCallback?: () => void) {
     super(app);
@@ -48,12 +51,18 @@ export class ReviewModal extends Modal {
   }
 
   onClose(): void {
+    this.renderScope?.unload();
+    this.renderScope = null;
     this.closeCallback?.();
   }
 
   private renderCard(): void {
     const { contentEl } = this;
     contentEl.empty();
+    this.renderScope?.unload();
+    this.renderScope = new Component();
+    this.renderScope.load();
+    const scope = this.renderScope;
 
     if (this.index >= this.queue.length) {
       contentEl.createDiv({ cls: "sf-empty", text: "All done — no cards left to review." });
@@ -76,7 +85,7 @@ export class ReviewModal extends Modal {
     if (card.type === "cloze" && card.lineText && card.clozeSpans) {
       renderCloze(promptEl, card.lineText, card.clozeSpans, false);
     } else {
-      promptEl.setText(card.front);
+      void renderCardText(this.app, card.front, promptEl, card.file, scope);
     }
 
     let revealed = false;
@@ -94,7 +103,8 @@ export class ReviewModal extends Modal {
       if (card.type === "cloze" && card.lineText && card.clozeSpans) {
         renderCloze(promptEl, card.lineText, card.clozeSpans, true);
       } else {
-        face.createDiv({ cls: "sf-card-answer" }).setText(card.back);
+        const answerEl = face.createDiv({ cls: "sf-card-answer" });
+        void renderCardText(this.app, card.back, answerEl, card.file, scope);
       }
 
       if (srEnabled) {
