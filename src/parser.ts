@@ -335,6 +335,22 @@ function parseLine(
       startLine: lineNo,
       endLine: lineNo,
     });
+    // Optional back-to-front copy of a basic card. The forward card keeps its
+    // original id, so turning this on never resets existing progress.
+    if (matched.type === "basic" && settings.reverseBasicCards) {
+      out.push({
+        id: cardId(file, "basic", hashRaw, "rev"),
+        file,
+        deck,
+        type: "basic",
+        front: right,
+        back: left,
+        raw: normalizeRaw(right, left),
+        startLine: lineNo,
+        endLine: lineNo,
+        reversed: true,
+      });
+    }
   }
   return out;
 }

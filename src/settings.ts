@@ -120,5 +120,17 @@ export class SimpleFlashcardsSettingTab extends PluginSettingTab {
           }),
         );
     }
+
+    new Setting(containerEl)
+      .setName("Reverse :: cards")
+      .setDesc(
+        "Also quiz every '::' card back-to-front, as a second card with its own schedule. " +
+          "Use '<>' instead to reverse only some cards.",
+      )
+      .addToggle((t) =>
+        t.setValue(store.settings.reverseBasicCards).onChange(async (v) => {
+          await store.updateSettings({ reverseBasicCards: v });
+        }),
+      );
   }
 }

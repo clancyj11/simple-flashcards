@@ -194,7 +194,9 @@ export function inlineReviewExtension(controller: InlineController): Extension {
         // Cards must be scanned with the note's real path: card ids hash the
         // file path, so a placeholder path would save ratings under ids that
         // never match the note's cards (and get pruned on the next scan).
-        const cards = this.scanner.get();
+        // Inline review shows a line front-to-back, so a rating there only
+        // applies to the forward card, never to its reversed copy.
+        const cards = this.scanner.get().filter((c) => !c.reversed);
 
         // Group cards by their start line.
         const groups = new Map<number, LineRegion>();

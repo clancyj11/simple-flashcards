@@ -29,6 +29,8 @@ export interface Card {
   /** 0-based inclusive line range in the source file. */
   startLine: number;
   endLine: number;
+  /** True for the back-to-front copy of a `::` card (see `reverseBasicCards`). */
+  reversed?: boolean;
 }
 
 /** Persisted SM-2 scheduling state for one card id. */
@@ -73,6 +75,8 @@ export interface Settings {
   enableBidirectional: boolean;
   enableCloze: boolean;
   enableMultiline: boolean;
+  /** Also quiz `::` cards back-to-front, as a second card. */
+  reverseBasicCards: boolean;
 }
 
 export interface PluginData {
@@ -95,6 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enableBidirectional: true,
   enableCloze: true,
   enableMultiline: true,
+  reverseBasicCards: false,
 };
 
 export const DATA_VERSION = 1;

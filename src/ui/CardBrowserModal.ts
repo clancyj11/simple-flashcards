@@ -96,7 +96,10 @@ export class CardBrowserModal extends Modal {
       main.createSpan({ cls: "sf-browser-front", text: wikilinkDisplayText(row.card.front) });
       const meta = el.createDiv({ cls: "sf-browser-meta" });
       meta.createSpan({ cls: "sf-progress", text: row.card.deck });
-      meta.createSpan({ cls: "sf-progress", text: row.card.type });
+      meta.createSpan({
+        cls: "sf-progress",
+        text: row.card.reversed ? `${row.card.type} (reversed)` : row.card.type,
+      });
       meta.createSpan({ cls: STATUS_CLASS[row.status], text: statusLabel(row) });
       el.addEventListener("click", () => this.openCard(row));
     }
